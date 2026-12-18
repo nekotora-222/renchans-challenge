@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>連チャンできるかチャレンジ</title>
+  <style>
+    :root {
+      --bg: #07080f;
+      --cabinet: #11131f;
+      --card: #191c2c;
+      --card-inner: #0d1019;
+      --text: #f5f7ff;
+      --muted: #8b95b0;
+      --cyan: #00d2ff;
+      --cyan-dark: #0077b6;
+      --gold: #ffc436;
+      --pink: #ff2e88;
+      --orange-1: #ff9d00;
+      --orange-2: #ff5e00;
+      --purple: #b86bff;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(0, 210, 255, 0.12), transparent 40%),
+        radial-gradient(circle at 80% 100%, rgba(255, 46, 136, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 12px 10px 36px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* LED電光掲示板 */
+    .led-board {
+      width: 100%;
+      height: 54px;
+      background: #07080d;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.45rem;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 210, 255, 0.65);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+      transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .led-board.gold {
+      color: var(--gold);
+      border-color: rgba(255, 196, 54, 0.45);
+      text-shadow: 0 0 14px rgba(255, 196, 54, 0.7);
+    }
+
+    .led-board.pink {
+      color: #ff69a6;
+      border-color: rgba(255, 46, 136, 0.55);
+      text-shadow: 0 0 14px rgba(255, 46, 136, 0.8);
+    }
+
+    /* 筐体パネル */
+    .cabinet {
+      background: linear-gradient(180deg, #161929 0%, #0d0f1a 100%);
+      border: 2px solid rgba(0, 210, 255, 0.35);
+      border-radius: 22px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 0 28px rgba(0, 210, 255, 0.12), inset 0 0 0 1px rgba(255, 46, 136, 0.15);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .cabinet.glow-gold {
+      border-color: var(--gold);
+      box-shadow: 0 0 28px rgba(255, 196, 54, 0.35);
+    }
+
+    .cabinet.glow-pink {
+      border-color: var(--pink);
+      box-shadow: 0 0 30px rgba(255, 46, 136, 0.4);
+    }
+
+    /* ピルボタン列 */
+    .pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      padding: 0 6px;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(180deg, #00c4ff, #0077b6);
+      color: #fff;
+      border-color: rgba(144, 224, 239, 0.8);
+      box-shadow: 0 0 12px rgba(0, 210, 255, 0.45);
+    }
+
+    .pill-btn.icon-btn {
+      flex: 0 0 38px;
+      font-size: 1.15rem;
+      color: #e6ecf8;
+    }
+
+    /* 3枚ステータスカード */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: #181b2a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 62px;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 900;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .stat-value.cyan { color: var(--cyan); }
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.purple { color: var(--purple); }
+
+    .rate-select {
+      background: transparent;
+      border: none;
+      color: var(--purple);
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      padding: 0 2px;
+    }
+
+    .rate-select option {
+      background: #121521;
+      color: #f5f7ff;
+    }
+
+    /* 方眼グリッドモニター */
+    .monitor {
+      position: relative;
+      height: 196px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background-color: #090b12;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background-color 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .monitor.flash-win {
+      background-color: #2f2c27;
+      box-shadow: inset 0 0 42px rgba(255, 209, 102, 0.28);
+    }
+
+    .monitor.flash-lose {
+      background-color: #1f0a14;
+      box-shadow: inset 0 0 38px rgba(255, 46, 136, 0.35);
+    }
+
+    .sakibare-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(255, 46, 136, 0.25);
+      border: 1px solid rgba(255, 46, 136, 0.75);
+      color: #ff9ec7;
+      display: none;
+    }
+
+    .sakibare-badge.show { display: inline-block; }
+
+    .reels {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      perspective: 700px;
+    }
+
+    .digit {
+      width: 68px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4.4rem;
+      font-weight: 900;
+      color: #e6f7ff;
+      text-shadow: 0 0 18px rgba(0, 210, 255, 0.5);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    .digit.gold {
+      color: #ffb833;
+      text-shadow: 0 0 22px rgba(255, 184, 51, 0.75);
+    }
+
+    .digit.dim {
+      color: #556079;
+      text-shadow: none;
+    }
+
+    .digit.hot-red {
+      color: #ff427e;
+      text-shadow: 0 0 24px rgba(255, 66, 126, 0.85);
+    }
+
+    .digit.spin-y { animation: spinY 0.14s linear infinite; color: #36e2ff; }
+    .digit.spin-x { animation: spinX 0.18s linear infinite; color: #4dffdf; }
+    .digit.spin-zoom { animation: spinZoom 0.26s ease-in-out infinite; color: #ff70a6; }
+    .digit.spin-wobble { animation: spinWobble 0.22s ease-in-out infinite; color: #ffd166; }
+
+    @keyframes spinY {
+      0% { transform: rotateX(0deg); }
+      100% { transform: rotateX(360deg); }
+    }
+    @keyframes spinX {
+      0% { transform: rotateY(0deg); }
+      100% { transform: rotateY(360deg); }
+    }
+    @keyframes spinZoom {
+      0%, 100% { transform: scale(0.75); }
+      50% { transform: scale(1.25); }
+    }
+    @keyframes spinWobble {
+      0%, 100% { transform: rotate(-18deg); }
+      50% { transform: rotate(18deg); }
+    }
+
+    /* メインボタン（PUSH / RETRY） */
+    .main-btn {
+      width: 100%;
+      height: 76px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #00c8ff 0%, #0082c8 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 175, 255, 0.35);
+      touch-action: manipulation;
+    }
+
+    .main-btn:disabled {
+      background: linear-gradient(180deg, #2b3248 0%, #1c2130 100%);
+      color: #8b95b0;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .main-btn.retry {
+      background: linear-gradient(180deg, var(--orange-1) 0%, var(--orange-2) 100%);
+      box-shadow: 0 8px 24px rgba(255, 110, 0, 0.4);
+    }
+
+    .main-btn .big {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      line-height: 1.05;
+    }
+
+    .main-btn .sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      opacity: 0.88;
+    }
+
+    /* ニックネーム登録バー */
+    .nick-row {
+      display: none;
+      gap: 8px;
+    }
+
+    .nick-row.show { display: flex; }
+
+    .nick-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 196, 54, 0.55);
+      background: #0b0e17;
+      color: #fff;
+      padding: 0 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .nick-save {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(180deg, #ffba2e, #ff7b00);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* 履歴 & 到達確率行 */
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .history-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .history-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e6ecf8;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .reach-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .reach-text {
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .link-reset {
+      background: none;
+      border: none;
+      color: #6d7999;
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* ランキング */
+    .ranking-box {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 8px;
+    }
+
+    .ranking-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #c9d2ea;
+      margin-bottom: 6px;
+    }
+
+    .ranking-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .ranking-empty {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .badge-top {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 196, 54, 0.16);
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+
+    /* ログモーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.74);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 75vh;
+      overflow: auto;
+      background: #141826;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 64px 68px 56px 1fr;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ok { color: #2ee59d; font-weight: 800; }
+    .ng { color: #ff69a6; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1段目：LED電光掲示板 -->
+    <div id="ledBoard" class="led-board">90% LOOP</div>
+
+    <!-- メイン筐体 -->
+    <main id="cabinet" class="cabinet">
+      <!-- 2段目：ピルボタン列 -->
+      <div class="pill-row">
+        <button id="soundBtn" class="pill-btn active" type="button">SOUND ON</button>
+        <button id="vibeBtn" class="pill-btn active" type="button">VIBE ON</button>
+        <button id="autoBtn" class="pill-btn" type="button">AUTO OFF</button>
+        <button id="logBtn" class="pill-btn" type="button">LOG</button>
+        <button id="resetTopBtn" class="pill-btn icon-btn" type="button" title="連チャン・画面リセット" aria-label="リセット">↻</button>
+      </div>
+
+      <!-- 3段目：3枚ステータスカード -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">CURRENT</div>
+          <div id="streakVal" class="stat-value cyan">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">BEST</div>
+          <div id="bestVal" class="stat-value gold">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">RATE</div>
+          <select id="rateSelect" class="rate-select" aria-label="継続率"></select>
+        </div>
+      </div>
+
+      <!-- 4段目：方眼グリッドモニター -->
+      <section id="monitor" class="monitor" aria-label="リール画面">
+        <span id="sakibareBadge" class="sakibare-badge">先バレ!!</span>
+        <div class="reels">
+          <div id="d0" class="digit gold">7</div>
+          <div id="d1" class="digit gold">7</div>
+          <div id="d2" class="digit gold">7</div>
+        </div>
+      </section>
+
+      <!-- 5段目：PUSH / RETRY ボタン -->
+      <button id="mainBtn" class="main-btn" type="button">
+        <span id="mainBtnBig" class="big">PUSH</span>
+        <span id="mainBtnSub" class="sub">SPACE / ENTER</span>
+      </button>
+
+      <!-- 終了時：ニックネーム登録バー -->
+      <div id="nickRow" class="nick-row">
+        <input id="nickInput" class="nick-input" type="text" maxlength="12" placeholder="ニックネーム（最大12文字）" autocomplete="off" />
+        <button id="saveScoreBtn" class="nick-save" type="button">登録</button>
+      </div>
+
+      <!-- 6段目：直近の履歴 & 到達確率 -->
+      <div class="meta-row">
+        <div class="history-wrap">
+          <span>直近の履歴 (最大6件)</span>
+          <div id="historyPills" class="history-pills"></div>
+        </div>
+        <div class="reach-wrap">
+          <span id="reachText" class="reach-text">到達確率 100.0%</span>
+          <button id="resetRecordBtn" class="link-reset" type="button">記録リセット</button>
+        </div>
+      </div>
+
+      <!-- 7段目：ランキング (TOP 10) -->
+      <div class="ranking-box">
+        <div id="rankingTitle" class="ranking-title">ランキング (TOP 10・90%)</div>
+        <ul id="rankingList" class="ranking-list">
+          <li class="ranking-empty">まだランキングがありません</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <!-- RNGログモーダル -->
+  <div id="logModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="RNG抽選ログ">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>RNG 抽選ログ（直近50件）</strong>
+        <button id="closeLogBtn" class="pill-btn" style="flex:0 0 auto;padding:0 12px;" type="button">閉じる</button>
+      </div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+       * 【1】オンラインランキング設定（Firebase Realtime Database）
+       * ---------------------------------------------------------
+       * ・enabled を true にして databaseURL を入れると共有されます
+       * ・未設定や通信エラー時は自動でこの端末(localStorage)に保存
+       * ========================================================= */
+      const ONLINE_RANKING_CONFIG = {
+        enabled: false,
+        databaseURL: "", // 例: "https://your-project-default-rtdb.firebaseio.com"
+        boardPrefix: "pachinko_loop_top10"
+      };
+
+      /* =========================================================
+       * 【2】音声ファイル設定（差し替えたいファイルパスを入れるだけ）
+       * ---------------------------------------------------------
+       * ・同じフォルダに音声ファイルを置いてパスを指定できます
+       * ・空欄("")やファイルが見つからない時は自動で合成音が鳴ります
+       * ========================================================= */
+      const SOUND_FILES = {
+        sakibare: "./牙狼剣エンブレム先読み音.mp3", // 先バレ音
+        win: "",      // 当たり音（例: "./win.mp3"）
+        lose: "",     // 終了音（例: "./lose.mp3"）
+        tick: ""      // 回転音（例: "./tick.mp3"）
+      };
+
+      const STORAGE_KEYS = {
+        best: "pachinko_video_best_v1",
+        history: "pachinko_video_history_v1",
+        ranking: "pachinko_video_ranking_v1"
+      };
+
+      const ROASTS = [
+        "画面も呆れてるわw", "今日イチの虚無", "ヒキ弱の鑑", "期待値どこいった？", "秒で終わったね",
+        "確率の壁、厚すぎ", "スタートラインで終了", "空気読めない終了", "見事な失速",
+        "夢は一瞬", "まだ本気出してないだけ？", "確率論が泣いてる", "潔い撤退！"
+      ];
+
+      const PRAISES = [
+        "いい感じ！", "止まらない！", "流れ来てる！", "脳汁ドバドバ！"
+      ];
+
+      // 16-bit (65,536段階) RNGカウンター
+      let rngCounter = 0;
+      (function initRng() {
+        try {
+          const buf = new Uint16Array(1);
+          crypto.getRandomValues(buf);
+          rngCounter = buf[0];
+        } catch (_) {
+          rngCounter = Math.floor(Math.random() * 65536);
+        }
+        setInterval(() => {
+          rngCounter = (rngCounter + 1) & 0xffff;
+        }, 1);
+      })();
+
+      // Web Audio 効果音（SOUND_FILES に指定があれば優先再生）
+      const sound = (() => {
+        let ctx = null;
+        let enabled = true;
+
+        function ensure() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+          return ctx;
+        }
+
+        function tone(freq, dur, type = "sine", gainVal = 0.08) {
+          const c = ensure();
+          if (!c) return;
+          try {
+            const o = c.createOscillator();
+            const g = c.createGain();
+            o.type = type;
+            o.frequency.value = freq;
+            g.gain.value = gainVal;
+            o.connect(g);
+            g.connect(c.destination);
+            o.start();
+            o.stop(c.currentTime + dur);
+          } catch (_) {}
+        }
+
+        function playFileOrFallback(key, fallbackFn) {
+          if (!enabled) return;
+          const file = SOUND_FILES[key];
+          if (file) {
+            try {
+              const audio = new Audio(file);
+              audio.volume = 1.0;
+              const p = audio.play();
+              if (p && typeof p.catch === "function") {
+                p.catch(() => fallbackFn());
+              }
+              return;
+            } catch (_) {}
+          }
+          fallbackFn();
+        }
+
+        function playSakibareSynth() {
+          const c = ensure();
+          if (!c) return;
+          try {
+            const now = c.currentTime;
+            // キュイーンと鋭く駆け上がる上昇音（MP3がない環境用のフォールバック）
+            const osc1 = c.createOscillator();
+            const gain1 = c.createGain();
+            osc1.type = "sawtooth";
+            osc1.frequency.setValueAtTime(520, now);
+            osc1.frequency.exponentialRampToValueAtTime(2150, now + 0.16);
+            osc1.frequency.exponentialRampToValueAtTime(2800, now + 0.42);
+            gain1.gain.setValueAtTime(0.01, now);
+            gain1.gain.linearRampToValueAtTime(0.11, now + 0.04);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc1.connect(gain1);
+            gain1.connect(c.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.58);
+
+            // キラッと響く高音シマー
+            const osc2 = c.createOscillator();
+            const gain2 = c.createGain();
+            osc2.type = "sine";
+            osc2.frequency.setValueAtTime(1040, now + 0.06);
+            osc2.frequency.exponentialRampToValueAtTime(4200, now + 0.28);
+            gain2.gain.setValueAtTime(0.001, now + 0.06);
+            gain2.gain.linearRampToValueAtTime(0.09, now + 0.12);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+            osc2.connect(gain2);
+            gain2.connect(c.destination);
+            osc2.start(now + 0.06);
+            osc2.stop(now + 0.56);
+          } catch (_) {}
+        }
+
+        return {
+          toggle() { enabled = !enabled; return enabled; },
+          tick() {
+            playFileOrFallback("tick", () => tone(680, 0.03, "triangle", 0.035));
+          },
+          win() {
+            playFileOrFallback("win", () => {
+              tone(880, 0.11, "sine", 0.09);
+              setTimeout(() => tone(1174, 0.18, "sine", 0.09), 85);
+            });
+          },
+          lose() {
+            playFileOrFallback("lose", () => tone(240, 0.24, "sawtooth", 0.07));
+          },
+          sakibare() {
+            playFileOrFallback("sakibare", playSakibareSynth);
+          }
+        };
+      })();
+
+      // 状態
+      let rate = 90;
+      let streak = 0;
+      let best = Number(localStorage.getItem(STORAGE_KEYS.best) || 0);
+      let history = loadHistory();
+      let vibeEnabled = true;
+      let autoMode = false;
+      let isSpinning = false;
+      let isEnded = false;
+      let pendingScore = null;
+      let timers = [];
+      let tickTimer = null;
+      const rngLogs = [];
+
+      // DOM
+      const elLed = document.getElementById("ledBoard");
+      const elCabinet = document.getElementById("cabinet");
+      const elSoundBtn = document.getElementById("soundBtn");
+      const elVibeBtn = document.getElementById("vibeBtn");
+      const elAutoBtn = document.getElementById("autoBtn");
+      const elLogBtn = document.getElementById("logBtn");
+      const elResetTopBtn = document.getElementById("resetTopBtn");
+      const elStreak = document.getElementById("streakVal");
+      const elBest = document.getElementById("bestVal");
+      const elRate = document.getElementById("rateSelect");
+      const elMonitor = document.getElementById("monitor");
+      const elSakibare = document.getElementById("sakibareBadge");
+      const digitsEl = [
+        document.getElementById("d0"),
+        document.getElementById("d1"),
+        document.getElementById("d2")
+      ];
+      const elMainBtn = document.getElementById("mainBtn");
+      const elMainBtnBig = document.getElementById("mainBtnBig");
+      const elMainBtnSub = document.getElementById("mainBtnSub");
+      const elNickRow = document.getElementById("nickRow");
+      const elNickInput = document.getElementById("nickInput");
+      const elSaveScoreBtn = document.getElementById("saveScoreBtn");
+      const elHistoryPills = document.getElementById("historyPills");
+      const elReachText = document.getElementById("reachText");
+      const elResetRecordBtn = document.getElementById("resetRecordBtn");
+      const elRankingTitle = document.getElementById("rankingTitle");
+      const elRankingList = document.getElementById("rankingList");
+      const elLogModal = document.getElementById("logModal");
+      const elLogList = document.getElementById("logList");
+
+      for (let r = 99; r >= 50; r--) {
+        const opt = document.createElement("option");
+        opt.value = String(r);
+        opt.textContent = `${r}%`;
+        if (r === 90) opt.selected = true;
+        elRate.appendChild(opt);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+      }
+
+      function loadHistory() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || "[]");
+          return Array.isArray(arr) ? arr.slice(0, 6) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try { localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history.slice(0, 6))); } catch (_) {}
+      }
+
+      function loadRanking() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(STORAGE_KEYS.ranking) || "[]");
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveRanking(list) {
+        try { localStorage.setItem(STORAGE_KEYS.ranking, JSON.stringify(list.slice(0, 200))); } catch (_) {}
+      }
+
+      function isOnlineEnabled() {
+        return Boolean(ONLINE_RANKING_CONFIG.enabled && ONLINE_RANKING_CONFIG.databaseURL);
+      }
+
+      function getOnlineEndpoint(targetRate) {
+        const base = ONLINE_RANKING_CONFIG.databaseURL.replace(/\/+$/, "");
+        return `${base}/rankings/${ONLINE_RANKING_CONFIG.boardPrefix}_${targetRate}.json`;
+      }
+
+      async function fetchRankingForRate(targetRate) {
+        if (isOnlineEnabled()) {
+          try {
+            const res = await fetch(getOnlineEndpoint(targetRate));
+            if (res.ok) {
+              const data = await res.json();
+              const arr = data ? Object.values(data) : [];
+              return arr
+                .filter((x) => x && Number(x.rate) === targetRate)
+                .sort((a, b) => b.streak - a.streak || b.createdAt - a.createdAt)
+                .slice(0, 10);
+            }
+          } catch (_) {}
+        }
+        return loadRanking()
+          .filter((x) => x && Number(x.rate) === targetRate)
+          .sort((a, b) => b.streak - a.streak || b.createdAt - a.createdAt)
+          .slice(0, 10);
+      }
+
+      async function submitRankingEntry(entry) {
+        // 端末内にもバックアップ保存
+        const local = loadRanking();
+        local.push(entry);
+        local.sort((a, b) => b.streak - a.streak || b.createdAt - a.createdAt);
+        saveRanking(local);
+
+        // オンライン有効時は Firebase Realtime Database へ送信
+        if (isOnlineEnabled()) {
+          try {
+            await fetch(getOnlineEndpoint(entry.rate), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(entry)
+            });
+          } catch (_) {}
+        }
+      }
+
+      function calcTopPercent(s, r) {
+        if (s <= 0) return 100.0;
+        const p = Math.pow(r / 100, s) * 100;
+        return Math.max(0.01, Math.min(100, Number(p.toFixed(1))));
+      }
+
+      function schedule(fn, ms) {
+        const id = setTimeout(() => {
+          timers = timers.filter((t) => t !== id);
+          fn();
+        }, ms);
+        timers.push(id);
+        return id;
+      }
+
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        if (tickTimer !== null) {
+          clearInterval(tickTimer);
+          tickTimer = null;
+        }
+      }
+
+      function setLed(text, tone = "") {
+        elLed.textContent = text;
+        elLed.className = tone ? `led-board ${tone}` : "led-board";
+      }
+
+      function setDigits(vals, cls = "") {
+        digitsEl.forEach((el, i) => {
+          el.textContent = String(vals[i]);
+          el.className = cls ? `digit ${cls}` : "digit";
+        });
+      }
+
+      function setMainMode(mode) {
+        if (mode === "retry") {
+          elMainBtn.classList.add("retry");
+          elMainBtnBig.textContent = "RETRY";
+          elMainBtnSub.textContent = "もう一度挑戦";
+        } else {
+          elMainBtn.classList.remove("retry");
+          elMainBtnBig.textContent = "PUSH";
+          elMainBtnSub.textContent = "SPACE / ENTER";
+        }
+      }
+
+      function updateHud() {
+        elStreak.textContent = String(streak);
+        elBest.textContent = String(best);
+        const reach = streak > 0 ? (Math.pow(rate / 100, streak) * 100).toFixed(1) : "100.0";
+        elReachText.textContent = `到達確率 ${reach}%`;
+      }
+
+      function renderHistory() {
+        elHistoryPills.innerHTML = history.length
+          ? history.map((n) => `<span class="history-pill">${n}連</span>`).join("")
+          : `<span style="color:var(--muted);">まだ履歴がありません</span>`;
+      }
+
+      function renderLogs() {
+        if (!rngLogs.length) {
+          elLogList.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;padding:8px 0;">まだ抽選履歴がありません</div>`;
+          return;
+        }
+        elLogList.innerHTML = rngLogs.map((l) => `
+          <div class="log-row">
+            <span>${l.sample}</span>
+            <span>&lt; ${l.border}</span>
+            <span>${l.rate}%</span>
+            <span class="${l.isWin ? "ok" : "ng"}">${l.label}</span>
+          </div>
+        `).join("");
+      }
+
+      async function renderRanking() {
+        const modeLabel = isOnlineEnabled() ? "ONLINE" : "LOCAL";
+        if (elRankingTitle) {
+          elRankingTitle.textContent = `ランキング (TOP 10・${rate}%・${modeLabel})`;
+        }
+        const list = await fetchRankingForRate(rate);
+        if (!list.length) {
+          elRankingList.innerHTML = `<li class="ranking-empty">${rate}%の記録はまだありません</li>`;
+          return;
+        }
+        elRankingList.innerHTML = list.map((item, idx) => `
+          <li class="ranking-item">
+            <span>#${idx + 1} ${escapeHtml(item.name)}</span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span style="color:var(--purple);font-weight:700;">${item.rate}%</span>
+              <span class="badge-top">上位${item.topPercent}%</span>
+              <strong>${item.streak}連</strong>
+            </span>
+          </li>
+        `).join("");
+      }
+
+      function runSpin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        isEnded = false;
+        elMainBtn.disabled = true;
+        setMainMode("push");
+        elNickRow.classList.remove("show");
+        elSakibare.classList.remove("show");
+        elMonitor.classList.remove("flash-win", "flash-lose");
+        elCabinet.classList.remove("glow-gold", "glow-pink");
+
+        const border = Math.round((rate / 100) * 65536);
+        const sample = rngCounter;
+        const isWin = sample < border;
+        const isIwakan = isWin && Math.random() < 0.25;
+        const spinClasses = ["spin-x", "spin-zoom", "spin-wobble"];
+        const spinCls = isIwakan
+          ? spinClasses[Math.floor(Math.random() * spinClasses.length)]
+          : "spin-y";
+
+        if (isWin && Math.random() < 0.22) {
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([120, 40, 160]); } catch (_) {}
+          }
+          sound.sakibare();
+          elSakibare.classList.add("show");
+        }
+
+        digitsEl.forEach((el) => { el.className = `digit ${spinCls}`; });
+
+        if (tickTimer !== null) clearInterval(tickTimer);
+        tickTimer = setInterval(() => {
+          digitsEl.forEach((el) => { el.textContent = String(Math.floor(Math.random() * 10)); });
+          sound.tick();
+        }, 65);
+
+        schedule(() => {
+          if (tickTimer !== null) {
+            clearInterval(tickTimer);
+            tickTimer = null;
+          }
+
+          rngLogs.unshift({
+            sample,
+            border,
+            rate,
+            isWin,
+            label: isWin ? (isIwakan ? "違和感" : "継続") : "終了"
+          });
+          if (rngLogs.length > 50) rngLogs.pop();
+
+          if (isWin) {
+            streak += 1;
+            if (streak > best) {
+              best = streak;
+              try { localStorage.setItem(STORAGE_KEYS.best, String(best)); } catch (_) {}
+            }
+            const winDigit = [7, 7, 7, 5, 6, 9][Math.floor(Math.random() * 6)];
+            setDigits([winDigit, winDigit, winDigit], "gold");
+            elMonitor.classList.add("flash-win");
+            elCabinet.classList.add("glow-gold");
+            sound.win();
+
+            if (streak === 5) {
+              setLed("5連！すごい！", "gold");
+            } else if (streak === 10) {
+              setLed("10連！おめでとう！", "");
+            } else if (streak % 3 === 0) {
+              setLed(PRAISES[Math.floor(Math.random() * PRAISES.length)], "gold");
+            } else {
+              setLed(`${streak} 連チャン`, "gold");
+            }
+
+            updateHud();
+            schedule(() => {
+              isSpinning = false;
+              elMainBtn.disabled = false;
+              if (autoMode) runSpin();
+            }, 620);
+          } else {
+            const finished = streak;
+            const d0 = Math.floor(Math.random() * 9) + 1;
+            const d1 = Math.floor(Math.random() * 9) + 1;
+            digitsEl[0].textContent = String(d0);
+            digitsEl[0].className = "digit dim";
+            digitsEl[1].textContent = String(d1);
+            digitsEl[1].className = "digit hot-red";
+            digitsEl[2].textContent = String(d0);
+            digitsEl[2].className = "digit dim";
+
+            elMonitor.classList.add("flash-lose");
+            elCabinet.classList.add("glow-pink");
+            sound.lose();
+            if (vibeEnabled && navigator.vibrate) {
+              try { navigator.vibrate(180); } catch (_) {}
+            }
+
+            history.unshift(finished);
+            history = history.slice(0, 6);
+            saveHistory();
+            renderHistory();
+
+            if (finished <= 5) {
+              setLed(ROASTS[Math.floor(Math.random() * ROASTS.length)], "pink");
+            } else {
+              setLed(`${finished}連で終了`, "pink");
+            }
+
+            // 終了前の連チャン数を退避（0連バグ修正）
+            pendingScore = {
+              streak: finished,
+              rate,
+              topPercent: calcTopPercent(finished, rate),
+              createdAt: Date.now()
+            };
+
+            if (finished > 0) {
+              elNickRow.classList.add("show");
+            }
+
+            streak = 0;
+            isEnded = true;
+            isSpinning = false;
+            autoMode = false;
+            elAutoBtn.classList.remove("active");
+            elAutoBtn.textContent = "AUTO OFF";
+            elMainBtn.disabled = false;
+            setMainMode("retry");
+            updateHud();
+          }
+        }, 900);
+      }
+
+      function resetView() {
+        clearTimers();
+        isSpinning = false;
+        isEnded = false;
+        autoMode = false;
+        streak = 0;
+        pendingScore = null;
+        elAutoBtn.classList.remove("active");
+        elAutoBtn.textContent = "AUTO OFF";
+        elMainBtn.disabled = false;
+        setMainMode("push");
+        elNickRow.classList.remove("show");
+        elSakibare.classList.remove("show");
+        elMonitor.classList.remove("flash-win", "flash-lose");
+        elCabinet.classList.remove("glow-gold", "glow-pink");
+        setDigits(["7", "7", "7"], "gold");
+        setLed(`${rate}% LOOP`);
+        updateHud();
+      }
+
+      // イベント
+      elMainBtn.addEventListener("click", runSpin);
+
+      elSoundBtn.addEventListener("click", () => {
+        const on = sound.toggle();
+        elSoundBtn.classList.toggle("active", on);
+        elSoundBtn.textContent = on ? "SOUND ON" : "SOUND OFF";
+      });
+
+      elVibeBtn.addEventListener("click", () => {
+        vibeEnabled = !vibeEnabled;
+        elVibeBtn.classList.toggle("active", vibeEnabled);
+        elVibeBtn.textContent = vibeEnabled ? "VIBE ON" : "VIBE OFF";
+      });
+
+      elAutoBtn.addEventListener("click", () => {
+        autoMode = !autoMode;
+        elAutoBtn.classList.toggle("active", autoMode);
+        elAutoBtn.textContent = autoMode ? "AUTO ON" : "AUTO OFF";
+        if (autoMode && !isSpinning) runSpin();
+      });
+
+      elLogBtn.addEventListener("click", () => {
+        renderLogs();
+        elLogModal.classList.add("show");
+      });
+
+      elResetTopBtn.addEventListener("click", resetView);
+
+      elResetRecordBtn.addEventListener("click", () => {
+        best = 0;
+        history = [];
+        try {
+          localStorage.removeItem(STORAGE_KEYS.best);
+          localStorage.removeItem(STORAGE_KEYS.history);
+          localStorage.removeItem(STORAGE_KEYS.ranking);
+        } catch (_) {}
+        updateHud();
+        renderHistory();
+        renderRanking();
+      });
+
+      elRate.addEventListener("change", () => {
+        rate = Number(elRate.value);
+        if (!isSpinning && streak === 0) {
+          setLed(`${rate}% LOOP`);
+        }
+        updateHud();
+        renderRanking();
+      });
+
+      elSaveScoreBtn.addEventListener("click", async () => {
+        if (!pendingScore || pendingScore.streak <= 0) return;
+        const name = (elNickInput.value || "").replace(/[<>]/g, "").trim().slice(0, 12) || "匿名";
+        const entry = { ...pendingScore, name };
+        pendingScore = null;
+        elNickInput.value = "";
+        elNickRow.classList.remove("show");
+        await submitRankingEntry(entry);
+        renderRanking();
+      });
+
+      document.getElementById("closeLogBtn").addEventListener("click", () => elLogModal.classList.remove("show"));
+      elLogModal.addEventListener("click", (e) => {
+        if (e.target === elLogModal) elLogModal.classList.remove("show");
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.code === "Enter") {
+          const active = document.activeElement;
+          if (active === elNickInput) return;
+          e.preventDefault();
+          runSpin();
+        }
+      });
+
+      updateHud();
+      renderHistory();
+      renderRanking();
+    })();
+  </script>
+</body>
+</html>
