@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>連チャンできるかチャレンジ</title>
+  <style>
+    :root {
+      --bg: #07080f;
+      --cabinet: #11131f;
+      --card: #191c2c;
+      --card-inner: #0d1019;
+      --text: #f5f7ff;
+      --muted: #8b95b0;
+      --cyan: #00d2ff;
+      --cyan-dark: #0077b6;
+      --gold: #ffc436;
+      --pink: #ff2e88;
+      --orange-1: #ff9d00;
+      --orange-2: #ff5e00;
+      --purple: #b86bff;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(0, 210, 255, 0.12), transparent 40%),
+        radial-gradient(circle at 80% 100%, rgba(255, 46, 136, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 12px 10px 36px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .led-board {
+      width: 100%;
+      height: 54px;
+      background: #07080d;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.45rem;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 210, 255, 0.65);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+      transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .led-board.gold {
+      color: var(--gold);
+      border-color: rgba(255, 196, 54, 0.45);
+      text-shadow: 0 0 14px rgba(255, 196, 54, 0.7);
+    }
+
+    .led-board.pink {
+      color: #ff69a6;
+      border-color: rgba(255, 46, 136, 0.55);
+      text-shadow: 0 0 14px rgba(255, 46, 136, 0.8);
+    }
+
+    .cabinet {
+      background: linear-gradient(180deg, #161929 0%, #0d0f1a 100%);
+      border: 2px solid rgba(0, 210, 255, 0.35);
+      border-radius: 22px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 0 28px rgba(0, 210, 255, 0.12), inset 0 0 0 1px rgba(255, 46, 136, 0.15);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .cabinet.glow-gold {
+      border-color: var(--gold);
+      box-shadow: 0 0 8px rgba(255, 196, 54, 0.18);
+    }
+
+    .cabinet.glow-pink {
+      border-color: var(--pink);
+      box-shadow: 0 0 8px rgba(255, 46, 136, 0.18);
+    }
+
+    .pill-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      padding: 0 6px;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(180deg, #00c4ff, #0077b6);
+      color: #fff;
+      border-color: rgba(144, 224, 239, 0.8);
+      box-shadow: 0 0 12px rgba(0, 210, 255, 0.45);
+    }
+
+    .pill-btn.icon-btn {
+      flex: 0 0 38px;
+      font-size: 1.15rem;
+      color: #e6ecf8;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: #181b2a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 8px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 62px;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 900;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .stat-value.cyan { color: var(--cyan); }
+    .stat-value.gold { color: var(--gold); }
+
+    .rate-select {
+      background: transparent;
+      border: none;
+      color: var(--purple);
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      padding: 0 2px;
+    }
+
+    .rate-select option {
+      background: #121521;
+      color: #f5f7ff;
+    }
+
+    .monitor {
+      position: relative;
+      height: 196px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background-color: #090b12;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background-color 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .monitor.is-reach {
+      border-color: rgba(255, 46, 136, 0.85);
+      box-shadow: none;
+    }
+
+    .monitor.is-sakibare {
+      border-color: #ff2e4c;
+      box-shadow: none;
+    }
+
+    .monitor.is-rainbow {
+      border-color: #ffd166;
+      box-shadow: 0 0 22px rgba(255, 209, 102, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.12);
+      animation: rainbowGlow 1.1s linear infinite;
+    }
+
+    @keyframes rainbowGlow {
+      0%   { border-color: #ff2e4c; box-shadow: 0 0 20px rgba(255, 46, 76, 0.65), inset 0 0 18px rgba(255, 46, 76, 0.18); }
+      20%  { border-color: #ff9d00; box-shadow: 0 0 20px rgba(255, 157, 0, 0.65), inset 0 0 18px rgba(255, 157, 0, 0.18); }
+      40%  { border-color: #ffe600; box-shadow: 0 0 20px rgba(255, 230, 0, 0.65), inset 0 0 18px rgba(255, 230, 0, 0.18); }
+      60%  { border-color: #2ee59d; box-shadow: 0 0 20px rgba(46, 229, 157, 0.65), inset 0 0 18px rgba(46, 229, 157, 0.18); }
+      80%  { border-color: #00d2ff; box-shadow: 0 0 20px rgba(0, 210, 255, 0.65), inset 0 0 18px rgba(0, 210, 255, 0.18); }
+      100% { border-color: #b86bff; box-shadow: 0 0 20px rgba(184, 107, 255, 0.65), inset 0 0 18px rgba(184, 107, 255, 0.18); }
+    }
+
+    .monitor.flash-win {
+      background-color: #090b12;
+      border-color: #ffd166;
+      box-shadow: inset 0 0 14px rgba(255, 209, 102, 0.18);
+      animation: winFlash 0.3s ease-out;
+    }
+
+    @keyframes winFlash {
+      0% { border-color: #fff; box-shadow: inset 0 0 22px rgba(255, 209, 102, 0.32); }
+      100% { border-color: #ffd166; box-shadow: inset 0 0 14px rgba(255, 209, 102, 0.18); }
+    }
+
+    .monitor.flash-lose {
+      background-color: #090b12;
+      border-color: rgba(255, 46, 136, 0.65);
+      box-shadow: inset 0 0 12px rgba(255, 46, 136, 0.15);
+    }
+
+    .monitor.is-blackout {
+      background-color: #000 !important;
+      background-image: none !important;
+      border-color: #111 !important;
+      box-shadow: inset 0 0 90px rgba(0, 0, 0, 1) !important;
+    }
+
+    .monitor.is-blackout .reels {
+      opacity: 0;
+      transition: opacity 0.08s ease;
+    }
+
+    .monitor.is-shaking {
+      animation: monitorShake 0.09s linear infinite;
+    }
+
+    @keyframes monitorShake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-6px, 4px) rotate(-0.8deg); }
+      40% { transform: translate(6px, -4px) rotate(0.8deg); }
+      60% { transform: translate(-5px, -3px) rotate(-0.5deg); }
+      80% { transform: translate(5px, 3px) rotate(0.5deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .fx-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .fx-overlay.show { display: flex; }
+
+    /* 追加画像オーバーレイ（復活絵・先バレ絵・先バイブ絵） */
+    .fx-image {
+      flex-direction: column;
+      gap: 4px;
+      background: #07080d;
+      animation: congratsPop 0.3s cubic-bezier(0.18, 1.5, 0.4, 1) forwards;
+      z-index: 8;
+    }
+
+    .fx-custom-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .fx-custom-img.loaded {
+      display: block;
+    }
+
+    .fx-img-fallback {
+      padding: 6px 18px;
+      border-radius: 999px;
+      border: 2px solid #fff6d6;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(90deg, #ff2e88 0%, #ffb833 50%, #ff2e88 100%);
+      box-shadow: 0 4px 16px rgba(255, 184, 51, 0.6);
+    }
+
+    .fx-crack {
+      background:
+        linear-gradient(125deg, transparent 47.5%, #ffffff 49%, #ffe08a 50%, transparent 51.5%),
+        linear-gradient(35deg, transparent 46.5%, #ffffff 48%, rgba(255, 220, 120, 0.95) 49.5%, transparent 51%),
+        linear-gradient(160deg, transparent 51%, rgba(255, 255, 255, 0.95) 52.5%, transparent 54%),
+        linear-gradient(75deg, transparent 34%, rgba(255, 255, 255, 0.85) 35%, transparent 36.2%),
+        radial-gradient(circle, rgba(255, 255, 255, 0.5), transparent 55%);
+      animation: fxFlash 0.35s ease-out;
+    }
+
+    .fx-slash {
+      background:
+        linear-gradient(132deg, transparent 42%, rgba(255, 46, 136, 0.95) 44%, #ffffff 45.5%, rgba(0, 210, 255, 0.95) 47%, transparent 49%),
+        linear-gradient(48deg, transparent 50%, rgba(255, 209, 102, 0.9) 51.5%, #ffffff 53%, transparent 54.5%),
+        linear-gradient(165deg, transparent 36%, rgba(255, 255, 255, 0.85) 37%, transparent 38.5%);
+      animation: fxSlashMove 0.38s cubic-bezier(0.15, 0.9, 0.25, 1) forwards;
+    }
+
+    /* おめでとう！祝福画像／リボンオーバーレイ */
+    .fx-congrats {
+      flex-direction: column;
+      gap: 2px;
+      background: #07080d;
+      animation: congratsPop 0.35s cubic-bezier(0.18, 1.5, 0.4, 1) forwards;
+      z-index: 8;
+    }
+
+    .congrats-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: drop-shadow(0 4px 16px rgba(255, 209, 102, 0.7));
+      display: none;
+    }
+
+    .congrats-img.loaded {
+      display: block;
+    }
+
+    .congrats-art {
+      font-size: 2.2rem;
+      line-height: 1;
+      filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.9));
+      animation: congratsBounce 0.7s ease-in-out infinite alternate;
+    }
+
+    .congrats-ribbon {
+      padding: 3px 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff2e88 0%, #ffb833 50%, #ff2e88 100%);
+      border: 2px solid #fff6d6;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 16px rgba(255, 184, 51, 0.65);
+    }
+
+    @keyframes congratsPop {
+      0% { opacity: 0; transform: scale(0.5); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes congratsBounce {
+      0% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(-6px) scale(1.08); }
+    }
+
+    @keyframes fxFlash {
+      0% { opacity: 0; transform: scale(1.22); filter: brightness(2.5); }
+      25% { opacity: 1; transform: scale(1); filter: brightness(1.8); }
+      100% { opacity: 0.92; transform: scale(1); filter: brightness(1); }
+    }
+
+    @keyframes fxSlashMove {
+      0% { opacity: 0; transform: translateX(-45%) scale(1.2); }
+      35% { opacity: 1; transform: translateX(0%) scale(1); }
+      100% { opacity: 0; transform: translateX(45%) scale(1.05); }
+    }
+
+    .sakibare-badge {
+      display: none !important;
+    }
+
+    .reels {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      perspective: 700px;
+    }
+
+    .digit {
+      width: 68px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4.4rem;
+      font-weight: 900;
+      color: #e6f7ff;
+      text-shadow: 0 0 18px rgba(0, 210, 255, 0.5);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    .digit.gold {
+      color: #ffb833;
+      text-shadow: 0 0 22px rgba(255, 184, 51, 0.75);
+    }
+
+    .digit.dim {
+      color: #556079;
+      text-shadow: none;
+    }
+
+    .digit.hot-red {
+      color: #ff427e;
+      text-shadow: 0 0 24px rgba(255, 66, 126, 0.85);
+    }
+
+    .digit.is-pop { animation: digitPop 0.28s cubic-bezier(0.2, 1.6, 0.4, 1); }
+
+    @keyframes digitPop {
+      0% { transform: scale(1.45); filter: brightness(2.2); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .digit.is-cut {
+      animation: digitCut 0.32s ease-out forwards;
+    }
+
+    @keyframes digitCut {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(2.5); }
+      50% { transform: translateY(10px) scale(1.2) rotate(12deg); opacity: 0.4; }
+      100% { transform: translateY(-4px) scale(0.85) rotate(-6deg); opacity: 0; }
+    }
+
+    .digit.spin-slow {
+      animation: spinSlow 0.45s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+      color: #ffd166;
+      text-shadow: 0 0 28px rgba(255, 209, 102, 0.9);
+    }
+
+    @keyframes spinSlow {
+      0% { transform: translateY(-28px) scale(0.9); opacity: 0.35; }
+      50% { transform: translateY(0) scale(1.08); opacity: 1; }
+      100% { transform: translateY(28px) scale(0.9); opacity: 0.35; }
+    }
+
+    .digit.spin-y { animation: spinY 0.14s linear infinite; color: #36e2ff; }
+    .digit.spin-x { animation: spinX 0.18s linear infinite; color: #4dffdf; }
+    .digit.spin-zoom { animation: spinZoom 0.26s ease-in-out infinite; color: #ff70a6; }
+    .digit.spin-wobble { animation: spinWobble 0.22s ease-in-out infinite; color: #ffd166; }
+
+    @keyframes spinY { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(360deg); } }
+    @keyframes spinX { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
+    @keyframes spinZoom { 0%, 100% { transform: scale(0.75); } 50% { transform: scale(1.25); } }
+    @keyframes spinWobble { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+
+    .main-btn {
+      width: 100%;
+      height: 76px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #00c8ff 0%, #0082c8 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 175, 255, 0.35);
+      touch-action: manipulation;
+    }
+
+    .main-btn:disabled {
+      background: linear-gradient(180deg, #2b3248 0%, #1c2130 100%);
+      color: #8b95b0;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .main-btn.retry {
+      background: linear-gradient(180deg, var(--orange-1) 0%, var(--orange-2) 100%);
+      box-shadow: 0 8px 24px rgba(255, 110, 0, 0.4);
+    }
+
+    .main-btn .big {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      line-height: 1.05;
+    }
+
+    .main-btn .sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      opacity: 0.88;
+    }
+
+    .nick-row { display: none; gap: 8px; }
+    .nick-row.show { display: flex; }
+
+    .nick-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 196, 54, 0.55);
+      background: #0b0e17;
+      color: #fff;
+      padding: 0 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .nick-save {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(180deg, #ffba2e, #ff7b00);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .history-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .history-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+    .history-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e6ecf8;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .reach-wrap { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .reach-text { color: var(--cyan); font-weight: 800; }
+    .link-reset {
+      background: none;
+      border: none;
+      color: #6d7999;
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .ranking-box { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 8px; }
+    .ranking-title { font-size: 0.78rem; font-weight: 800; color: #c9d2ea; margin-bottom: 6px; }
+    .ranking-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+    .ranking-empty { font-size: 0.78rem; color: var(--muted); }
+    .badge-top {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 196, 54, 0.16);
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.74);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 75vh;
+      overflow: auto;
+      background: #141826;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .log-row {
+      display: grid;
+      grid-template-columns: 64px 68px 56px 1fr;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+    .ok { color: #2ee59d; font-weight: 800; }
+    .ng { color: #ff69a6; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="ledBoard" class="led-board">90% LOOP</div>
+
+    <main id="cabinet" class="cabinet">
+      <div class="pill-row">
+        <button id="soundBtn" class="pill-btn active" type="button">SOUND ON</button>
+        <button id="vibeBtn" class="pill-btn active" type="button">VIBE ON</button>
+        <button id="autoBtn" class="pill-btn" type="button">AUTO OFF</button>
+        <button id="logBtn" class="pill-btn" type="button">LOG</button>
+        <button id="resetTopBtn" class="pill-btn icon-btn" type="button" title="リセット" aria-label="リセット">↻</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">CURRENT</div>
+          <div id="streakVal" class="stat-value cyan">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">BEST</div>
+          <div id="bestVal" class="stat-value gold">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">RATE</div>
+          <select id="rateSelect" class="rate-select" aria-label="継続率"></select>
+        </div>
+      </div>
+
+      <section id="monitor" class="monitor" aria-label="リール画面">
+        <span id="sakibareBadge" class="sakibare-badge">先バレ!!</span>
+        <div id="fxCrack" class="fx-overlay fx-crack"></div>
+        <div id="fxSlash" class="fx-overlay fx-slash"></div>
+        <div id="fxZenkaiten" class="fx-overlay fx-zenkaiten"></div>
+        <div id="fxRevivalImg" class="fx-overlay fx-image">
+          <img id="revivalImgEl" class="fx-custom-img" alt="復活！" />
+          <div id="revivalImgFallback" class="fx-img-fallback">復活 777!!</div>
+        </div>
+        <div id="fxSakibareImg" class="fx-overlay fx-image">
+          <img id="sakibareImgEl" class="fx-custom-img" alt="先バレ！" />
+          <div id="sakibareImgFallback" class="fx-img-fallback">先バレ!!</div>
+        </div>
+        <div id="fxSakivibeImg" class="fx-overlay fx-image">
+          <img id="sakivibeImgEl" class="fx-custom-img" alt="先バイブ！" />
+          <div id="sakivibeImgFallback" class="fx-img-fallback">先バイブ!!</div>
+        </div>
+        <div id="fxCongrats" class="fx-overlay fx-congrats">
+          <img id="congratsImg" class="congrats-img" alt="おめでとう！" />
+          <div id="congratsFallback" style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+            <div class="congrats-art">🎉👑🎊</div>
+            <div class="congrats-ribbon">おめでとう！</div>
+          </div>
+        </div>
+        <div class="reels">
+          <div id="d0" class="digit gold">7</div>
+          <div id="d1" class="digit gold">7</div>
+          <div id="d2" class="digit gold">7</div>
+        </div>
+      </section>
+
+      <button id="mainBtn" class="main-btn" type="button">
+        <span id="mainBtnBig" class="big">PUSH</span>
+        <span id="mainBtnSub" class="sub">SPACE / ENTER</span>
+      </button>
+
+      <div id="nickRow" class="nick-row">
+        <input id="nickInput" class="nick-input" type="text" maxlength="12" placeholder="ニックネーム（最大12文字）" autocomplete="off" />
+        <button id="saveScoreBtn" class="nick-save" type="button">登録</button>
+      </div>
+
+      <div class="meta-row">
+        <div class="history-wrap">
+          <span>直近の履歴 (最大6件)</span>
+          <div id="historyPills" class="history-pills"></div>
+        </div>
+        <div class="reach-wrap">
+          <span id="reachText" class="reach-text">到達確率 100.0%</span>
+          <button id="resetRecordBtn" class="link-reset" type="button">記録リセット</button>
+        </div>
+      </div>
+
+      <div class="ranking-box">
+        <div id="rankingTitle" class="ranking-title">ランキング (TOP 10・90%)</div>
+        <ul id="rankingList" class="ranking-list">
+          <li class="ranking-empty">まだランキングがありません</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <div id="logModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="RNG抽選ログ">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>RNG 抽選ログ（直近50件）</strong>
+        <button id="closeLogBtn" class="pill-btn" style="flex:0 0 auto;padding:0 12px;" type="button">閉じる</button>
+      </div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const ONLINE_RANKING_CONFIG = {
+        enabled: true,
+        databaseURL: "https://renchans-challenge-default-rtdb.firebaseio.com",
+        boardPrefix: "pachinko_loop_top10"
+      };
+
+      const SOUND_FILES = {
+        sakibare: "./FOGバレ音.mp3",
+        win: "",
+        lose: "",
+        tick: "",
+        freeze: "./e牙狼12黄金騎士極限／GOD_OF_GARO7500獲得音.mp3",
+        zenkaiten: "./昇格演出中_Victory7図柄獲得音.mp3",
+        crack: "./牙狼剣押下成功音.mp3",
+        cutin: "./牙狼剣飛び出し音.mp3",
+        iwakan: "./牙狼剣エンブレム先読み音.mp3",
+        rainbow: "./サンセイフラッシュ音.mp3",   // 虹色演出音（空なら内蔵シンセ音）
+        congrats: "./サンセイフラッシュ音.mp3",  // おめでとう演出音（空なら内蔵シンセ音）
+        revival: "./サンセイフラッシュ音.mp3"    // 復活ブラックアウト音（空なら内蔵シンセ音）
+      };
+
+      // お祝い画像の設定（同じフォルダに画像を置いてファイル名を入れるだけ）
+      const CONGRATS_IMAGE_FILE = "./おめでとう演出.jpeg";
+      // 追加演出用の画像設定（3枚別々でファイル名を入れてください）
+      const REVIVAL_IMAGE_FILE  = "./嘘です当たってます.jpeg"; // 例: "./復活演出.jpeg"
+      const SAKIBARE_IMAGE_FILE = "./であるならば.jpeg"; // 例: "./先バレ演出.jpeg"
+      const SAKIVIBE_IMAGE_FILE = "./すごいじゃん.jpeg"; // 例: "./先バイブ演出.jpeg"
+
+      const STORAGE_KEYS = {
+        best: "pachinko_video_best_v1",
+        history: "pachinko_video_history_v1",
+        ranking: "pachinko_video_ranking_v1"
+      };
+
+      const ROASTS = [
+        "画面も呆れてるわw", "今日イチの虚無", "ヒキ弱の鑑", "期待値どこいった？", "秒で終わったね",
+        "確率の壁、厚すぎ", "スタートラインで終了", "空気読めない終了", "見事な失速",
+        "夢は一瞬", "まだ本気出してないだけ？", "確率論が泣いてる", "潔い撤退！"
+      ];
+
+      const PRAISES = ["いい感じ！", "止まらない！", "流れ来てる！", "脳汁ドバドバ！"];
+
+      const RNG_RANGE = 65536; // 16bit (0〜65,535)
+      function getRandomSample() {
+        try {
+          const buf = new Uint32Array(1);
+          crypto.getRandomValues(buf);
+          return buf[0] & 0xffff;
+        } catch (_) {
+          return Math.floor(Math.random() * RNG_RANGE);
+        }
+      }
+
+      // DOM要素の取得
+      const elLed = document.getElementById("ledBoard");
+      const elCabinet = document.getElementById("cabinet");
+      const elSoundBtn = document.getElementById("soundBtn");
+      const elVibeBtn = document.getElementById("vibeBtn");
+      const elAutoBtn = document.getElementById("autoBtn");
+      const elLogBtn = document.getElementById("logBtn");
+      const elResetTopBtn = document.getElementById("resetTopBtn");
+      const elStreak = document.getElementById("streakVal");
+      const elBest = document.getElementById("bestVal");
+      const elRate = document.getElementById("rateSelect");
+      const elMonitor = document.getElementById("monitor");
+      const elSakibare = document.getElementById("sakibareBadge");
+      const elFxCrack = document.getElementById("fxCrack");
+      const elFxSlash = document.getElementById("fxSlash");
+      const elFxZenkaiten = document.getElementById("fxZenkaiten");
+      const elFxRevivalImg = document.getElementById("fxRevivalImg");
+      const elRevivalImgEl = document.getElementById("revivalImgEl");
+      const elRevivalImgFallback = document.getElementById("revivalImgFallback");
+      const elFxSakibareImg = document.getElementById("fxSakibareImg");
+      const elSakibareImgEl = document.getElementById("sakibareImgEl");
+      const elSakibareImgFallback = document.getElementById("sakibareImgFallback");
+      const elFxSakivibeImg = document.getElementById("fxSakivibeImg");
+      const elSakivibeImgEl = document.getElementById("sakivibeImgEl");
+      const elSakivibeImgFallback = document.getElementById("sakivibeImgFallback");
+      const elFxCongrats = document.getElementById("fxCongrats");
+      const elCongratsImg = document.getElementById("congratsImg");
+      const elCongratsFallback = document.getElementById("congratsFallback");
+      const digitsEl = [
+        document.getElementById("d0"),
+        document.getElementById("d1"),
+        document.getElementById("d2")
+      ];
+      const elMainBtn = document.getElementById("mainBtn");
+      const elMainBtnBig = document.getElementById("mainBtnBig");
+      const elMainBtnSub = document.getElementById("mainBtnSub");
+      const elNickRow = document.getElementById("nickRow");
+      const elNickInput = document.getElementById("nickInput");
+      const elSaveScoreBtn = document.getElementById("saveScoreBtn");
+      const elHistoryPills = document.getElementById("historyPills");
+      const elReachText = document.getElementById("reachText");
+      const elResetRecordBtn = document.getElementById("resetRecordBtn");
+      const elRankingTitle = document.getElementById("rankingTitle");
+      const elRankingList = document.getElementById("rankingList");
+      const elLogModal = document.getElementById("logModal");
+      const elLogList = document.getElementById("logList");
+
+      // ゲーム状態変数
+      let rate = 90;
+      let streak = 0;
+      let best = Number(localStorage.getItem(STORAGE_KEYS.best) || 0);
+      let history = (() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.history);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      })();
+      let rngLogs = [];
+      let vibeEnabled = true;
+      let autoMode = false;
+      let isSpinning = false;
+      let isEnded = false;
+      let pendingScore = null;
+      let timers = [];
+      let tickTimer = null;
+
+      function saveHistory() {
+        try { localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history)); } catch (_) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // 継続率プルダウン初期化（99%〜50%まで1%刻み）
+      for (let r = 99; r >= 50; r--) {
+        const opt = document.createElement("option");
+        opt.value = String(r);
+        opt.textContent = `${r}%`;
+        if (r === rate) opt.selected = true;
+        elRate.appendChild(opt);
+      }
+
+      // お祝い画像の読み込み設定
+      if (CONGRATS_IMAGE_FILE) {
+        elCongratsImg.src = CONGRATS_IMAGE_FILE;
+        elCongratsImg.onload = () => {
+          elCongratsImg.classList.add("loaded");
+          elCongratsFallback.style.display = "none";
+        };
+      }
+
+      // 追加画像3枚の読み込み設定
+      function setupCustomImage(src, imgEl, fallbackEl) {
+        if (!src) return;
+        imgEl.src = src;
+        imgEl.onload = () => {
+          imgEl.classList.add("loaded");
+          fallbackEl.style.display = "none";
+        };
+      }
+      setupCustomImage(REVIVAL_IMAGE_FILE, elRevivalImgEl, elRevivalImgFallback);
+      setupCustomImage(SAKIBARE_IMAGE_FILE, elSakibareImgEl, elSakibareImgFallback);
+      setupCustomImage(SAKIVIBE_IMAGE_FILE, elSakivibeImgEl, elSakivibeImgFallback);
+
+      // サウンド管理（MP3があればMP3を再生、なければ内蔵のWeb Audioシンセ音で鳴らす）
+      const sound = (() => {
+        let enabled = true;
+        let ctx = null;
+        const cache = {};
+        function ensure() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+          return ctx;
+        }
+        function tone(freq, dur, type = "sine", vol = 0.08, delay = 0) {
+          const c = ensure();
+          if (!c) return;
+          try {
+            const now = c.currentTime + delay;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (_) {}
+        }
+        function playFileOrFallback(key, fallback) {
+          if (!enabled) return;
+          const src = SOUND_FILES[key];
+          if (src) {
+            try {
+              if (!cache[key]) cache[key] = new Audio(src);
+              const a = cache[key].cloneNode();
+              a.volume = 0.85;
+              a.play().catch(() => { if (fallback) fallback(); });
+              return;
+            } catch (_) {}
+          }
+          if (fallback) fallback();
+        }
+        return {
+          toggle() { enabled = !enabled; return enabled; },
+          sakibare: () => playFileOrFallback("sakibare", () => {
+            tone(587, 0.08, "sawtooth", 0.09, 0);
+            tone(1174, 0.25, "sawtooth", 0.09, 0.06);
+          }),
+          win: () => playFileOrFallback("win", () => {
+            tone(523, 0.12, "triangle", 0.10, 0);
+            tone(659, 0.12, "triangle", 0.10, 0.07);
+            tone(784, 0.18, "triangle", 0.11, 0.14);
+            tone(1046, 0.30, "triangle", 0.12, 0.22);
+          }),
+          lose: () => playFileOrFallback("lose", () => {
+            tone(220, 0.18, "sawtooth", 0.08, 0);
+            tone(165, 0.32, "sawtooth", 0.08, 0.12);
+          }),
+          tick: () => playFileOrFallback("tick", () => {
+            tone(880, 0.03, "square", 0.03, 0);
+          }),
+          freeze: () => playFileOrFallback("freeze", () => {
+            tone(110, 0.45, "sawtooth", 0.10, 0);
+            tone(82, 0.65, "sawtooth", 0.10, 0.18);
+          }),
+          zenkaiten: () => playFileOrFallback("zenkaiten", () => {
+            [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, "triangle", 0.10, i * 0.08));
+          }),
+          crack: () => playFileOrFallback("crack", () => {
+            tone(920, 0.06, "sawtooth", 0.12, 0);
+            tone(180, 0.22, "square", 0.10, 0.03);
+          }),
+          cutin: () => playFileOrFallback("cutin", () => {
+            tone(1400, 0.08, "sawtooth", 0.10, 0);
+            tone(420, 0.18, "sawtooth", 0.10, 0.05);
+          }),
+          iwakan: () => playFileOrFallback("iwakan", () => {
+            tone(660, 0.10, "sine", 0.08, 0);
+            tone(990, 0.14, "sine", 0.08, 0.08);
+          }),
+          rainbow: () => playFileOrFallback("rainbow", () => {
+            [523, 659, 784, 987, 1174, 1568].forEach((f, i) => tone(f, 0.22, "triangle", 0.10, i * 0.06));
+          }),
+          congrats: () => playFileOrFallback("congrats", () => {
+            [659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.24, "sine", 0.11, i * 0.07));
+          }),
+          revival: () => playFileOrFallback("revival", () => {
+            tone(110, 0.45, "sawtooth", 0.10, 0);
+            tone(82, 0.65, "sawtooth", 0.10, 0.18);
+          })
+        };
+      })();
+
+      // ランキング（オンライン / ローカル）
+      function isOnlineEnabled() {
+        return Boolean(ONLINE_RANKING_CONFIG && ONLINE_RANKING_CONFIG.enabled && ONLINE_RANKING_CONFIG.databaseURL);
+      }
+
+      function loadLocalRanking() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.ranking);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      async function fetchRankingForRate(targetRate) {
+        if (isOnlineEnabled()) {
+          try {
+            const url = `${ONLINE_RANKING_CONFIG.databaseURL}/${ONLINE_RANKING_CONFIG.boardPrefix}_${targetRate}.json`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && typeof data === "object") {
+                return Object.values(data)
+                  .sort((a, b) => b.streak - a.streak || a.createdAt - b.createdAt)
+                  .slice(0, 10);
+              }
+              return [];
+            }
+          } catch (_) {}
+        }
+        return loadLocalRanking()
+          .filter((x) => x.rate === targetRate)
+          .sort((a, b) => b.streak - a.streak || a.createdAt - b.createdAt)
+          .slice(0, 10);
+      }
+
+      async function submitRankingEntry(entry) {
+        const local = loadLocalRanking();
+        local.push(entry);
+        try { localStorage.setItem(STORAGE_KEYS.ranking, JSON.stringify(local)); } catch (_) {}
+        if (isOnlineEnabled()) {
+          try {
+            const url = `${ONLINE_RANKING_CONFIG.databaseURL}/${ONLINE_RANKING_CONFIG.boardPrefix}_${entry.rate}.json`;
+            await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(entry)
+            });
+          } catch (_) {}
+        }
+      }
+
+      function calcTopPercent(s, r) {
+        if (s <= 0) return 100.0;
+        const p = Math.pow(r / 100, s) * 100;
+        return Math.max(0.01, Math.min(100, Number(p.toFixed(1))));
+      }
+
+      function schedule(fn, ms) {
+        const id = setTimeout(() => { timers = timers.filter((t) => t !== id); fn(); }, ms);
+        timers.push(id);
+        return id;
+      }
+
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        if (tickTimer !== null) { clearInterval(tickTimer); tickTimer = null; }
+      }
+
+      function setLed(text, tone = "") {
+        elLed.textContent = text;
+        elLed.className = tone ? `led-board ${tone}` : "led-board";
+      }
+
+      function setDigits(vals, cls = "") {
+        digitsEl.forEach((el, i) => {
+          el.textContent = String(vals[i]);
+          el.className = cls ? `digit ${cls}` : "digit";
+        });
+      }
+
+      function setMainMode(mode) {
+        if (mode === "retry") {
+          elMainBtn.classList.add("retry");
+          elMainBtnBig.textContent = "RETRY";
+          elMainBtnSub.textContent = "もう一度挑戦";
+        } else {
+          elMainBtn.classList.remove("retry");
+          elMainBtnBig.textContent = "PUSH";
+          elMainBtnSub.textContent = "SPACE / ENTER";
+        }
+      }
+
+      function updateHud() {
+        elStreak.textContent = String(streak);
+        elBest.textContent = String(best);
+        const reach = streak > 0 ? (Math.pow(rate / 100, streak) * 100).toFixed(1) : "100.0";
+        elReachText.textContent = `到達確率 ${reach}%`;
+      }
+
+      function renderHistory() {
+        elHistoryPills.innerHTML = history.length
+          ? history.map((n) => `<span class="history-pill">${n}連</span>`).join("")
+          : `<span style="color:var(--muted);">まだ履歴がありません</span>`;
+      }
+
+      function renderLogs() {
+        if (!rngLogs.length) {
+          elLogList.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;padding:8px 0;">まだ抽選履歴がありません</div>`;
+          return;
+        }
+        elLogList.innerHTML = rngLogs.map((l) => `
+          <div class="log-row">
+            <span>${l.sample}</span>
+            <span>&lt; ${l.border}</span>
+            <span>${l.rate}%</span>
+            <span class="${l.isWin ? "ok" : "ng"}">${l.label}</span>
+          </div>
+        `).join("");
+      }
+
+      async function renderRanking() {
+        const targetRate = rate;
+        const reqId = (renderRanking._reqId = (renderRanking._reqId || 0) + 1);
+        const modeLabel = isOnlineEnabled() ? "ONLINE" : "LOCAL";
+        if (elRankingTitle) elRankingTitle.textContent = `ランキング (TOP 10・${targetRate}%・${modeLabel})`;
+        elRankingList.innerHTML = `<li class="ranking-empty">${targetRate}%のランキングを読み込み中...</li>`;
+
+        const list = await fetchRankingForRate(targetRate);
+        if (reqId !== renderRanking._reqId || targetRate !== rate) return;
+
+        if (!list.length) {
+          elRankingList.innerHTML = `<li class="ranking-empty">${targetRate}%の記録はまだありません</li>`;
+          return;
+        }
+        elRankingList.innerHTML = list.map((item, idx) => `
+          <li class="ranking-item">
+            <span>#${idx + 1} ${escapeHtml(item.name)}</span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span style="color:var(--purple);font-weight:700;">${item.rate}%</span>
+              <span class="badge-top">上位${item.topPercent}%</span>
+              <strong>${item.streak}連</strong>
+            </span>
+          </li>
+        `).join("");
+      }
+
+      function runSpin() {
+        if (isSpinning) return;
+        isSpinning = true;
+        isEnded = false;
+        elMainBtn.disabled = true;
+        setMainMode("push");
+        elNickRow.classList.remove("show");
+        elSakibare.classList.remove("show");
+        elFxCrack.classList.remove("show");
+        elFxSlash.classList.remove("show");
+        elFxZenkaiten.classList.remove("show");
+        elFxRevivalImg.classList.remove("show");
+        elFxSakibareImg.classList.remove("show");
+        elFxSakivibeImg.classList.remove("show");
+        elFxCongrats.classList.remove("show");
+        elMonitor.classList.remove("flash-win", "flash-lose", "is-blackout", "is-shaking", "is-reach", "is-sakibare", "is-rainbow");
+        elCabinet.classList.remove("glow-gold", "glow-pink");
+
+        const border = Math.round((rate / 100) * RNG_RANGE);
+        const sample = getRandomSample();
+        const isWin = sample < border;
+
+        let fxType = "normal";
+        let fxLabel = isWin ? "継続" : "終了";
+        if (isWin) {
+          const r = Math.random();
+          // 通常70% / 演出あり（確定当たり）30%
+          if (r < 0.70) {
+            fxType = "normal";
+            fxLabel = "継続";
+          } else {
+            // 演出30%の中で各演出を割り振り（全13種）
+            const ir = Math.random();
+            if (ir < 0.10) { fxType = "sakibare"; fxLabel = "演出(先バレ)"; }
+            else if (ir < 0.18) { fxType = "sakibareImg"; fxLabel = "演出(先バレ絵)"; }
+            else if (ir < 0.26) { fxType = "sakivibe"; fxLabel = "演出(先バイブ)"; }
+            else if (ir < 0.34) { fxType = "sakivibeImg"; fxLabel = "演出(先バイブ絵)"; }
+            else if (ir < 0.43) { fxType = "iwakan"; fxLabel = "演出(リール)"; }
+            else if (ir < 0.52) { fxType = "cutin"; fxLabel = "演出(斬撃)"; }
+            else if (ir < 0.61) { fxType = "crack"; fxLabel = "演出(画面割れ)"; }
+            else if (ir < 0.69) { fxType = "congrats"; fxLabel = "演出(おめでとう)"; }
+            else if (ir < 0.76) { fxType = "revival"; fxLabel = "演出(復活)"; }
+            else if (ir < 0.83) { fxType = "revivalImg"; fxLabel = "演出(復活絵)"; }
+            else if (ir < 0.90) { fxType = "rainbow"; fxLabel = "演出(虹色)"; }
+            else if (ir < 0.95) { fxType = "zenkaiten"; fxLabel = "演出(全回転)"; }
+            else { fxType = "freeze"; fxLabel = "演出(フリーズ)"; }
+          }
+        }
+
+        const spinClasses = ["spin-x", "spin-zoom", "spin-wobble"];
+        const spinCls = fxType === "iwakan"
+          ? spinClasses[Math.floor(Math.random() * spinClasses.length)]
+          : "spin-y";
+
+        if (fxType === "sakibare") {
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([160, 40, 220]); } catch (_) {}
+          }
+          sound.sakibare();
+          elMonitor.classList.add("is-sakibare");
+          elCabinet.classList.add("glow-pink");
+        }
+
+        if (fxType === "sakibareImg") {
+          sound.sakibare();
+          elMonitor.classList.add("is-sakibare");
+          elCabinet.classList.add("glow-pink");
+          elFxSakibareImg.classList.add("show");
+          schedule(() => elFxSakibareImg.classList.remove("show"), 700);
+        }
+
+        if (fxType === "sakivibe") {
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([180, 50, 240]); } catch (_) {}
+          }
+        }
+
+        if (fxType === "sakivibeImg") {
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([180, 50, 240]); } catch (_) {}
+          }
+          elFxSakivibeImg.classList.add("show");
+          schedule(() => elFxSakivibeImg.classList.remove("show"), 700);
+        }
+
+        if (fxType === "iwakan") sound.iwakan();
+
+        if (fxType === "freeze") {
+          elMonitor.classList.add("is-blackout");
+          setLed("...", "gold");
+          sound.freeze();
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([260, 70, 260]); } catch (_) {}
+          }
+        }
+
+        if (fxType === "zenkaiten") {
+          elFxZenkaiten.classList.add("show");
+          elMonitor.classList.add("is-rainbow");
+          elCabinet.classList.add("glow-gold");
+          sound.zenkaiten();
+        }
+
+        if (fxType === "rainbow") {
+          elMonitor.classList.add("is-rainbow");
+          elCabinet.classList.add("glow-gold");
+          sound.rainbow();
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([120, 40, 120]); } catch (_) {}
+          }
+        }
+
+        if (fxType === "congrats") {
+          elFxCongrats.classList.add("show");
+          elCabinet.classList.add("glow-gold");
+          sound.congrats();
+          if (vibeEnabled && navigator.vibrate) {
+            try { navigator.vibrate([120, 40, 120]); } catch (_) {}
+          }
+        }
+
+        const spinDuration = fxType === "freeze" ? 1950 : (fxType === "revival" || fxType === "revivalImg" ? 2150 : (fxType === "congrats" ? 1450 : (fxType === "zenkaiten" ? 4100 : (fxType === "cutin" ? 1650 : (fxType === "crack" ? 1480 : (fxType === "iwakan" ? 860 : 1120))))));
+        const stopLeftAt = 340;
+        const stopMidAt = 620;
+
+        const stopped = [false, false, false];
+        const winDigit = (fxType === "freeze" || fxType === "revival" || fxType === "revivalImg" || fxType === "zenkaiten" || fxType === "congrats" || fxType === "cutin")
+          ? 7
+          : (1 + Math.floor(Math.random() * 9));
+        const loseLeft = 1 + Math.floor(Math.random() * 9);
+        const loseMid = ((loseLeft + Math.floor(Math.random() * 8)) % 9) + 1;
+        const finalDigits = isWin ? [winDigit, winDigit, winDigit] : [loseLeft, loseMid, loseLeft];
+
+        if (fxType === "zenkaiten") {
+          // 000〜999を回って2回目の777でピタッと停止
+          let step = 0;
+          const totalSteps = 17;
+          digitsEl.forEach((el) => { el.className = "digit spin-slow"; });
+          tickTimer = setInterval(() => {
+            const d = step % 10;
+            digitsEl.forEach((el) => { el.textContent = String(d); });
+            sound.tick();
+            if (step >= totalSteps) {
+              clearInterval(tickTimer);
+              tickTimer = null;
+            }
+            step += 1;
+          }, 220);
+        } else if (fxType !== "freeze" && fxType !== "congrats") {
+          // 通常・その他演出のリール回転（フリーズ・おめでとう中は回転音なし）
+          digitsEl.forEach((el) => { el.className = `digit ${spinCls}`; });
+          tickTimer = setInterval(() => {
+            for (let i = 0; i < 3; i++) {
+              if (!stopped[i]) {
+                digitsEl[i].textContent = String(1 + Math.floor(Math.random() * 9));
+              }
+            }
+            sound.tick();
+          }, 55);
+        }
+
+        if (fxType === "iwakan") {
+          schedule(() => {
+            stopped[0] = true;
+            digitsEl[0].textContent = String(finalDigits[0]);
+            digitsEl[0].className = "digit gold is-pop";
+            sound.tick();
+          }, 260);
+          schedule(() => {
+            stopped[1] = true;
+            digitsEl[1].textContent = String(finalDigits[1]);
+            digitsEl[1].className = "digit gold is-pop";
+            sound.tick();
+          }, 520);
+          schedule(() => {
+            stopped[2] = true;
+            digitsEl[2].textContent = String(finalDigits[2]);
+            digitsEl[2].className = "digit gold is-pop";
+            sound.tick();
+          }, 760);
+        } else if (fxType === "freeze") {
+          schedule(() => {
+            elMonitor.classList.remove("is-blackout");
+            elCabinet.classList.add("glow-gold");
+            stopped[1] = true;
+            stopped[2] = true;
+            setDigits([7, 7, 7], "gold is-pop");
+            sound.win();
+          }, 1150);
+        } else if (fxType === "revival") {
+          const fakeMid = (loseLeft % 9) + 1;
+          schedule(() => {
+            stopped[0] = true;
+            digitsEl[0].textContent = String(loseLeft);
+            digitsEl[0].className = "digit dim";
+            sound.tick();
+          }, stopLeftAt);
+          schedule(() => {
+            stopped[2] = true;
+            digitsEl[2].textContent = String(loseLeft);
+            digitsEl[2].className = "digit dim";
+            sound.tick();
+          }, stopMidAt);
+          schedule(() => {
+            stopped[1] = true;
+            digitsEl[1].textContent = String(fakeMid);
+            digitsEl[1].className = "digit hot-red";
+            sound.lose();
+          }, 900);
+          schedule(() => {
+            elMonitor.classList.add("is-blackout");
+            setLed("...", "gold");
+            sound.revival();
+            if (vibeEnabled && navigator.vibrate) try { navigator.vibrate([220, 60, 220]); } catch (_) {}
+          }, 1250);
+          schedule(() => {
+            elMonitor.classList.remove("is-blackout");
+            elCabinet.classList.add("glow-gold");
+            setDigits([7, 7, 7], "gold is-pop");
+            sound.win();
+          }, 1800);
+        } else if (fxType === "revivalImg") {
+          const fakeMid = (loseLeft % 9) + 1;
+          schedule(() => {
+            stopped[0] = true;
+            digitsEl[0].textContent = String(loseLeft);
+            digitsEl[0].className = "digit dim";
+            sound.tick();
+          }, stopLeftAt);
+          schedule(() => {
+            stopped[2] = true;
+            digitsEl[2].textContent = String(loseLeft);
+            digitsEl[2].className = "digit dim";
+            sound.tick();
+          }, stopMidAt);
+          schedule(() => {
+            stopped[1] = true;
+            digitsEl[1].textContent = String(fakeMid);
+            digitsEl[1].className = "digit hot-red";
+            sound.lose();
+          }, 900);
+          schedule(() => {
+            elMonitor.classList.add("is-blackout");
+            setLed("...", "gold");
+            sound.revival();
+            if (vibeEnabled && navigator.vibrate) try { navigator.vibrate([220, 60, 220]); } catch (_) {}
+          }, 1220);
+          schedule(() => {
+            elMonitor.classList.remove("is-blackout");
+            elFxRevivalImg.classList.add("show");
+            elCabinet.classList.add("glow-gold");
+            sound.win();
+          }, 1520);
+          schedule(() => {
+            elFxRevivalImg.classList.remove("show");
+            setDigits([7, 7, 7], "gold is-pop");
+          }, 2050);
+        } else if (fxType === "congrats") {
+          schedule(() => {
+            elFxCongrats.classList.remove("show");
+            stopped[0] = true;
+            stopped[1] = true;
+            stopped[2] = true;
+            setDigits([7, 7, 7], "gold is-pop");
+          }, 950);
+        } else if (fxType === "cutin") {
+          const fakeMid = (loseLeft % 9) + 1;
+          schedule(() => {
+            stopped[0] = true;
+            digitsEl[0].textContent = String(loseLeft);
+            digitsEl[0].className = "digit dim";
+            sound.tick();
+          }, 360);
+          schedule(() => {
+            stopped[2] = true;
+            digitsEl[2].textContent = String(loseLeft);
+            digitsEl[2].className = "digit dim";
+            elMonitor.classList.add("is-reach");
+            sound.tick();
+          }, 640);
+          schedule(() => {
+            stopped[1] = true;
+            digitsEl[1].textContent = String(fakeMid);
+            digitsEl[1].className = "digit hot-red";
+            sound.lose();
+          }, 900);
+          schedule(() => {
+            elFxSlash.classList.add("show");
+            elMonitor.classList.add("is-shaking");
+            digitsEl.forEach((el) => { el.className = "digit is-cut"; });
+            sound.cutin();
+            if (vibeEnabled && navigator.vibrate) try { navigator.vibrate([120, 30, 180]); } catch (_) {}
+            schedule(() => {
+              elMonitor.classList.remove("is-shaking");
+              elMonitor.classList.remove("is-reach");
+              setDigits([7, 7, 7], "gold is-pop");
+              sound.win();
+            }, 280);
+          }, 1250);
+        } else if (fxType === "crack") {
+          const fakeMid = (winDigit % 9) + 1;
+          schedule(() => {
+            stopped[0] = true;
+            digitsEl[0].textContent = String(winDigit);
+            digitsEl[0].className = "digit is-pop gold";
+            sound.tick();
+          }, stopLeftAt);
+          schedule(() => {
+            stopped[2] = true;
+            digitsEl[2].textContent = String(winDigit);
+            digitsEl[2].className = "digit is-pop gold";
+            elMonitor.classList.add("is-reach");
+            sound.tick();
+          }, stopMidAt);
+          schedule(() => {
+            stopped[1] = true;
+            digitsEl[1].textContent = String(fakeMid);
+            digitsEl[1].className = "digit dim";
+            sound.lose();
+          }, 860);
+          schedule(() => {
+            elFxCrack.classList.add("show");
+            elMonitor.classList.add("is-shaking");
+            sound.crack();
+            if (vibeEnabled && navigator.vibrate) try { navigator.vibrate(180); } catch (_) {}
+            digitsEl[1].textContent = String(winDigit);
+            digitsEl[1].className = "digit gold is-pop";
+            schedule(() => elMonitor.classList.remove("is-shaking"), 320);
+          }, 1180);
+        } else if (fxType !== "zenkaiten") {
+          schedule(() => {
+            stopped[0] = true;
+            digitsEl[0].textContent = String(finalDigits[0]);
+            digitsEl[0].className = "digit is-pop";
+            sound.tick();
+          }, stopLeftAt);
+          schedule(() => {
+            stopped[2] = true;
+            digitsEl[2].textContent = String(finalDigits[2]);
+            digitsEl[2].className = "digit is-pop";
+            elMonitor.classList.add("is-reach");
+            sound.tick();
+          }, stopMidAt);
+        }
+
+        schedule(() => {
+          if (tickTimer !== null) {
+            clearInterval(tickTimer);
+            tickTimer = null;
+          }
+          elMonitor.classList.remove("is-blackout", "is-shaking", "is-reach", "is-sakibare", "is-rainbow");
+          elSakibare.classList.remove("show");
+          elFxCrack.classList.remove("show");
+          elFxSlash.classList.remove("show");
+          elFxZenkaiten.classList.remove("show");
+          elFxRevivalImg.classList.remove("show");
+          elFxSakibareImg.classList.remove("show");
+          elFxSakivibeImg.classList.remove("show");
+
+          rngLogs.unshift({
+            sample,
+            border,
+            rate,
+            isWin,
+            label: fxLabel
+          });
+          if (rngLogs.length > 50) rngLogs.pop();
+
+          if (isWin) {
+            streak += 1;
+            if (streak > best) {
+              best = streak;
+              try { localStorage.setItem(STORAGE_KEYS.best, String(best)); } catch (_) {}
+            }
+            if (fxType === "freeze" || fxType === "revival" || fxType === "revivalImg" || fxType === "zenkaiten" || fxType === "congrats" || fxType === "cutin") {
+              setDigits([7, 7, 7], "gold is-pop");
+            } else {
+              setDigits(finalDigits, "gold is-pop");
+            }
+            elMonitor.classList.add("flash-win");
+            elCabinet.classList.add("glow-gold");
+            if (fxType === "normal" || fxType === "iwakan" || fxType === "sakibare" || fxType === "sakibareImg" || fxType === "sakivibe" || fxType === "sakivibeImg") sound.win();
+
+            if (fxType === "freeze") setLed("FREEZE!!", "gold");
+            else if (fxType === "revival" || fxType === "revivalImg") setLed("復活 777!!", "gold");
+            else if (fxType === "sakibareImg") setLed("先バレ 確定!!", "gold");
+            else if (fxType === "sakivibeImg") setLed("先バイブ 確定!!", "gold");
+            else if (fxType === "rainbow") setLed("RAINBOW!!", "gold");
+            else if (fxType === "congrats") setLed("おめでとう 777!!", "gold");
+            else if (fxType === "zenkaiten") setLed("全回転 777!!", "gold");
+            else if (fxType === "crack") setLed("クラッシュ確定!!", "gold");
+            else if (fxType === "cutin") setLed("斬撃カットイン!!", "gold");
+            else if (streak === 5) setLed("5連！すごい！", "gold");
+            else if (streak === 10) setLed("10連！おめでとう！", "");
+            else if (streak % 3 === 0) setLed(PRAISES[Math.floor(Math.random() * PRAISES.length)], "gold");
+            else setLed(`${streak} 連チャン`, "gold");
+
+            updateHud();
+            schedule(() => {
+              isSpinning = false;
+              elMainBtn.disabled = false;
+              if (autoMode) runSpin();
+            }, 680);
+          } else {
+            const finished = streak;
+            digitsEl[0].textContent = String(finalDigits[0]);
+            digitsEl[0].className = "digit dim";
+            digitsEl[1].textContent = String(finalDigits[1]);
+            digitsEl[1].className = "digit hot-red is-pop";
+            digitsEl[2].textContent = String(finalDigits[2]);
+            digitsEl[2].className = "digit dim";
+
+            elMonitor.classList.add("flash-lose");
+            elCabinet.classList.add("glow-pink");
+            sound.lose();
+            if (vibeEnabled && navigator.vibrate) {
+              try { navigator.vibrate(220); } catch (_) {}
+            }
+
+            history.unshift(finished);
+            history = history.slice(0, 6);
+            saveHistory();
+            renderHistory();
+
+            if (finished <= 5) {
+              setLed(ROASTS[Math.floor(Math.random() * ROASTS.length)], "pink");
+            } else {
+              setLed(`${finished}連で終了`, "pink");
+            }
+
+            pendingScore = {
+              streak: finished,
+              rate,
+              topPercent: calcTopPercent(finished, rate),
+              createdAt: Date.now()
+            };
+
+            if (finished > 0) {
+              elNickRow.classList.add("show");
+            }
+
+            streak = 0;
+            isEnded = true;
+            isSpinning = false;
+            autoMode = false;
+            elAutoBtn.classList.remove("active");
+            elAutoBtn.textContent = "AUTO OFF";
+            elMainBtn.disabled = false;
+            setMainMode("retry");
+            updateHud();
+          }
+        }, spinDuration);
+      }
+
+      function resetView() {
+        clearTimers();
+        isSpinning = false;
+        isEnded = false;
+        autoMode = false;
+        streak = 0;
+        pendingScore = null;
+        elAutoBtn.classList.remove("active");
+        elAutoBtn.textContent = "AUTO OFF";
+        elMainBtn.disabled = false;
+        setMainMode("push");
+        elNickRow.classList.remove("show");
+        elSakibare.classList.remove("show");
+        elFxCrack.classList.remove("show");
+        elFxSlash.classList.remove("show");
+        elFxZenkaiten.classList.remove("show");
+        elFxRevivalImg.classList.remove("show");
+        elFxSakibareImg.classList.remove("show");
+        elFxSakivibeImg.classList.remove("show");
+        elFxCongrats.classList.remove("show");
+        elMonitor.classList.remove("flash-win", "flash-lose", "is-blackout", "is-shaking", "is-reach", "is-sakibare", "is-rainbow");
+        elCabinet.classList.remove("glow-gold", "glow-pink");
+        setDigits(["7", "7", "7"], "gold");
+        setLed(`${rate}% LOOP`);
+        updateHud();
+      }
+
+      elMainBtn.addEventListener("click", runSpin);
+      elSoundBtn.addEventListener("click", () => {
+        const on = sound.toggle();
+        elSoundBtn.classList.toggle("active", on);
+        elSoundBtn.textContent = on ? "SOUND ON" : "SOUND OFF";
+      });
+      elVibeBtn.addEventListener("click", () => {
+        vibeEnabled = !vibeEnabled;
+        elVibeBtn.classList.toggle("active", vibeEnabled);
+        elVibeBtn.textContent = vibeEnabled ? "VIBE ON" : "VIBE OFF";
+      });
+      elAutoBtn.addEventListener("click", () => {
+        autoMode = !autoMode;
+        elAutoBtn.classList.toggle("active", autoMode);
+        elAutoBtn.textContent = autoMode ? "AUTO ON" : "AUTO OFF";
+        if (autoMode && !isSpinning) runSpin();
+      });
+      elLogBtn.addEventListener("click", () => { renderLogs(); elLogModal.classList.add("show"); });
+      elResetTopBtn.addEventListener("click", resetView);
+      elResetRecordBtn.addEventListener("click", () => {
+        best = 0; history = [];
+        try { localStorage.removeItem(STORAGE_KEYS.best); localStorage.removeItem(STORAGE_KEYS.history); localStorage.removeItem(STORAGE_KEYS.ranking); } catch (_) {}
+        updateHud(); renderHistory(); renderRanking();
+      });
+      elRate.addEventListener("change", () => {
+        rate = Number(elRate.value);
+        if (!isSpinning && streak === 0) setLed(`${rate}% LOOP`);
+        updateHud(); renderRanking();
+      });
+      elSaveScoreBtn.addEventListener("click", async () => {
+        if (!pendingScore || pendingScore.streak <= 0) return;
+        const name = (elNickInput.value || "").replace(/[<>]/g, "").trim().slice(0, 12) || "匿名";
+        const entry = { ...pendingScore, name };
+        pendingScore = null;
+        elNickInput.value = "";
+        elNickRow.classList.remove("show");
+        await submitRankingEntry(entry);
+        renderRanking();
+      });
+      document.getElementById("closeLogBtn").addEventListener("click", () => elLogModal.classList.remove("show"));
+      elLogModal.addEventListener("click", (e) => { if (e.target === elLogModal) elLogModal.classList.remove("show"); });
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space" || e.code === "Enter") {
+          if (document.activeElement === elNickInput) return;
+          e.preventDefault();
+          runSpin();
+        }
+      });
+
+      updateHud();
+      renderHistory();
+      renderRanking();
+    })();
+  </script>
+</body>
+</html>
